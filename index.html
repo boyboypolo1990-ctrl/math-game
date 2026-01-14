@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>數學心算大挑戰 - 學生練習版</title>
+    <style>
+        :root {
+            --primary-color: #54a0ff;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --bg-color: #f7f9fc;
+        }
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            text-align: center;
+            background-color: var(--bg-color);
+            color: #333;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100vh;
+            touch-action: manipulation;
+        }
+        #info-panel {
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            visibility: hidden;
+        }
+        #setup-area {
+            background: white;
+            padding: 30px;
+            border-radius: 25px;
+            margin: 0 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        #setup-area h1 { color: var(--primary-color); margin-bottom: 10px; }
+        .input-group { margin: 20px 0; }
+        #target-input {
+            font-size: 1.5rem;
+            padding: 10px;
+            width: 100px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+        }
+        #equation { font-size: 4rem; margin: 20px 0; color: #2d3436; font-weight: bold; }
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            padding: 0 30px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .option-btn {
+            padding: 18px;
+            font-size: 1.8rem;
+            border: none;
+            border-radius: 15px;
+            background-color: white;
+            box-shadow: 0 5px #ddd;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .option-btn:active { transform: translateY(3px); box-shadow: 0 2px #bbb; }
+        .start-btn { background-color: var(--primary-color); color: white; box-shadow: 0 5px #2e86de; width: 100%; }
+        #msg { font-size: 1.2rem; margin-top: 25px; height: 30px; font-weight: bold; }
+        .success { color: var(--success-color); }
+        .error { color: var(--error-color); }
+    </style>
+</head>
+<body>
+
+    <div id="info-panel">
+        <div id="score-display" style="color: var(--primary-color);">進度: 0 / 0</div>
+        <div id="timer-display" style="color: var(--error-color);">時間: 0.0s</div>
+    </div>
+
+    <div id="setup-area">
+        <h1>數學挑戰</h1>
+        <p>老師要求連續答對題數：</p>
+        <div class="input-group">
+            <input type="number" id="target-input" value="30" min="1">
+        </div>
+        <div class="options-container">
+            <button class="option-btn start-btn" onclick="startGame()">開始練習</button>
+        </div>
+    </div>
+
+    <div id="game-area" style="display: none;">
+        <div id="equation">Ready?</div>
+        <div class="options-container" id="options"></div>
+        <div id="msg"></div>
+    </div>
+
+<script>
+    let score = 0, targetScore = 30, startTime, timerInterval, correctAnswer = 0, gameActive = false;
+
+    function startGame() {
+        targetScore = parseInt(document.getElementById('target-input').value) || 30;
+        document.getElementById('setup-area').style.display = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        document.getElementById('info-panel').style.visibility = 'visible';
+        score = 0;
+        gameActive = true;
+        startTime = Date.now();
+        updateDisplay();
+        nextQuestion();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            document.getElementById('timer-display').innerText = `時間: ${((Date.now() - startTime) / 1000).toFixed(1)}s`;
+        }, 100);
+    }
+
+    function updateDisplay() {
+        document.getElementById('score-display').innerText = `進度: ${score} / ${targetScore}`;
+    }
+
+    function nextQuestion() {
+        const ops = ['+', '-', '×', '÷'];
+        const op = ops[Math.floor(Math.random() * ops.length)];
+        let n1, n2;
+        if (op === '+') { n1 = r(9); n2 = r(9); correctAnswer = n1 + n2; }
+        else if (op === '-') { n1 = r(9); n2 = Math.floor(Math.random() * n1) + 1; correctAnswer = n1 - n2; }
+        else if (op === '×') { n1 = r(9); n2 = r(9); correctAnswer = n1 * n2; }
+        else { correctAnswer = r(9); n2 = r(9); n1 = correctAnswer * n2; }
+
+        document.getElementById('equation').innerText = `${n1} ${op} ${n2} = ?`;
+        let opts = [correctAnswer];
+        while(opts.length < 3) {
+            let f = correctAnswer + (Math.floor(Math.random() * 5) - 2);
+            if(f >= 0 && !opts.includes(f)) opts.push(f);
+        }
+        opts.sort(() => Math.random() - 0.5);
+        const container = document.getElementById('options');
+        container.innerHTML = '';
+        opts.forEach(v => {
+            const b = document.createElement('button');
+            b.className = 'option-btn';
+            b.innerText = v;
+            b.onclick = () => check(v);
+            container.appendChild(b);
+        });
+    }
+
+    function r(max) { return Math.floor(Math.random() * max) + 1; }
+
+    function check(g) {
+        if (!gameActive) return;
+        const msg = document.getElementById('msg');
+        if (g === correctAnswer) {
+            score++;
+            updateDisplay();
+            if (score >= targetScore) win();
+            else { msg.innerText = "正確！👏"; msg.className = "success"; nextQuestion(); }
+        } else {
+            score = 0; updateDisplay();
+            msg.innerText = "答錯歸零，再接再厲！"; msg.className = "error"; nextQuestion();
+        }
+    }
+
+    function win() {
+        gameActive = false;
+        clearInterval(timerInterval);
+        const time = ((Date.now() - startTime) / 1000).toFixed(2);
+        document.getElementById('equation').innerText = "🎉 完成！";
+        document.getElementById('msg').innerText = `總時長: ${time} 秒`;
+        document.getElementById('msg').className = "success";
+        document.getElementById('options').innerHTML = '<button class="option-btn start-btn" onclick="showSetup()">重新設定</button>';
+    }
+
+    function showSetup() {
+        document.getElementById('setup-area').style.display = 'block';
+        document.getElementById('game-area').style.display = 'none';
+        document.getElementById('info-panel').style.visibility = 'hidden';
+    }
+</script>
+</body>
+</html>
